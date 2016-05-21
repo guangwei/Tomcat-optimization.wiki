@@ -47,7 +47,9 @@ net.ipv4.tcp_max_orphans = 3276800
 让改动立即生效 /sbin/sysctl -p
 
 
-修改ulimit 1.vi /etc/security/limits.conf
+
+2, 修改ulimit 
+vi /etc/security/limits.conf
 
 
 soft nproc 65535
@@ -64,4 +66,107 @@ soft nproc 65535
 
 
 
-第二 配置apr
+3, 修改JAVA VM启动参数 
+vi catalina.sh
+JAVA_OPTS="-server -Xms1500M -Xmx1500M -Xss256K -Djava.awt.headless=true -Dfile.encoding=utf-8"
+
+
+4, 启动APR提高性能
+
+
+build apr
+
+./configure  --prefix=/home/runner/tools/apr
+
+
+build apr-util
+
+
+./configure  --with-apr=/home/runner/tools/apr  --prefix=/home/runner/tools/apr-util 
+
+
+
+build tomcat jni
+
+cd /home/runner/tools/tomcat/bin/tomcat-native-1xx
+
+
+./configure  --with-apr=/home/runner/tools/apr/bin/apr-1-config    --with-java-home=/home/runner/tools/jdk  --prefix=/home/runner/tools/jdk
+
+
+
+4, 数字证书配置
+
+
+
+
+ gen csr, submmit to CA:
+
+keytool -genkey -alias mykey -keyalg RSA -keystore yourwebsite.keystore -keysize 2048
+
+
+ import crt downloaded from CA:
+
+keytool -importcert -alias Root -trustcacerts -file AddTrustExternalCARoot.crt -keystore yourwebsite.keystore
+
+
+keytool -importcert -alias Middle -trustcacerts -file COMODORSAAddTrustCA.crt -keystore yourwebsite.keystore
+
+
+keytool -importcert -alias Verifier -trustcacerts -file COMODORSADomainValidationSecureServerCA.crt -keystore 
+yourwebsite.keystore
+
+keytool -import -trustcacerts -alias mykey -file yourwebsite.crt  -keystore yourwebsite.keystore
+
+
+
+
+storepass : yourpassword
+
+
+
+
+ convert  jks keystore file to pkcs12:
+
+keytool -importkeystore -srckeystore yourwebsite.keystore -destkeystore yourwebsite.p12 -srcstoretype JKS -deststoretype PKCS12 -srcstorepass yourpassword -deststorepass yourpassword -srcalias mykey -destalias mykey -srckeypass yourpassword -destkeypass yourpassword -noprompt
+
+
+convert pkcs12 to pem:
+
+openssl pkcs12 -in yourwebsite.p12 -out yourwebsite.pem -nodes
+
+
+
+vi server.xml
+
+    <Connector port="8443" 
+               protocol="org.apache.coyote.http11.Http11AprProtocol"
+               maxThreads="2048" 
+               maxHttpHeaderSize="8192"
+               URIEncoding="UTF-8"
+               connectionTimeout="20000"
+               minSpareThreads="20"
+               acceptCount="1000"
+               enableLookups="false"
+               useBodyEncodingForURI="true"
+               SSLCertificateKeyFile="/websecure/yourwebsite.pem"
+               SSLPassword="yourpassword"
+               SSLVerifyClient="false"
+               SSLProtocol="TLSv1"
+               SSLCertificateFile="/websecure/yourwebsite.crt" 
+               SSLEnabled="true" 
+               scheme="https" 
+               secure="true"                
+ />
+
+
+
+vi server.xml
+
+禁用 unpackWARs 和autoDeploy
+
+ <Host name="localhost"  appBase="webapps"
+            unpackWARs="false" autoDeploy="false">
+
+
+
