@@ -3,11 +3,17 @@ Welcome to the Tomcat-optimization wiki!
 Tomcat 优化 CentOS 6.x
 
 1, Linux 网络参数优化
+
 net.ipv4.tcp_syncookies = 1
+
 net.ipv4.tcp_tw_reuse = 1
+
 net.ipv4.tcp_tw_recycle = 1
+
 net.ipv4.ip_local_port_range = 1024 65000
+
 net.ipv4.tcp_max_syn_backlog = 8192
+
 net.ipv4.tcp_max_tw_buckets = 5000
 net.ipv4.tcp_max_syn_backlog = 65536
 net.core.netdev_max_backlog =  32768
